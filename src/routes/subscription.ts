@@ -106,7 +106,7 @@ const checkoutSchema = z.object({
 
 router.post('/checkout', async (req: Request, res: Response) => {
   try {
-    const { tier, cycle, successUrl, cancelUrl } = checkoutSchema.parse(req.body)
+    const { tier, cycle } = checkoutSchema.parse(req.body)
     const userId = req.user!.userId
 
     // Check if user already has active subscription
@@ -139,7 +139,7 @@ router.post('/checkout', async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
-        error: error.errors[0].message,
+        error: error.errors[0]?.message ?? 'Validation error',
         code: 'VALIDATION_ERROR',
       })
       return
@@ -212,7 +212,7 @@ router.post('/activate', async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
-        error: error.errors[0].message,
+        error: error.errors[0]?.message ?? 'Validation error',
         code: 'VALIDATION_ERROR',
       })
       return

@@ -11,7 +11,7 @@ declare global {
 }
 
 // Optional authentication - works for both anonymous and logged-in users
-export function optionalAuth(req: Request, res: Response, next: NextFunction) {
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization
 
   if (!authHeader?.startsWith('Bearer ')) {

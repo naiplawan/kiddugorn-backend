@@ -6,6 +6,32 @@ import { requireAuth } from '../middleware/auth'
 
 const router = Router()
 
+// Type definitions for OAuth responses
+interface GoogleTokens {
+  access_token: string
+  refresh_token?: string
+}
+
+interface GoogleUserInfo {
+  sub: string
+  email: string
+  name?: string
+  picture?: string
+}
+
+interface LineTokens {
+  access_token: string
+  refresh_token?: string
+  id_token: string
+}
+
+interface LineUserInfo {
+  sub: string
+  email?: string
+  name?: string
+  picture?: string
+}
+
 // Validation schemas
 const registerSchema = z.object({
   email: z.string().email('รูปแบบอีเมลไม่ถูกต้อง'),
@@ -78,7 +104,7 @@ router.post('/register', async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
-        error: error.errors[0].message,
+        error: error.errors[0]?.message ?? 'Validation error',
         code: 'VALIDATION_ERROR',
       })
       return
@@ -137,7 +163,7 @@ router.post('/login', async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
-        error: error.errors[0].message,
+        error: error.errors[0]?.message ?? 'Validation error',
         code: 'VALIDATION_ERROR',
       })
       return
@@ -170,14 +196,14 @@ router.post('/google', async (req: Request, res: Response) => {
       return
     }
 
-    const tokens = await tokenResponse.json()
+    const tokens = (await tokenResponse.json()) as GoogleTokens
 
     // Get user info
     const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     })
 
-    const userInfo = await userInfoResponse.json()
+    const userInfo = (await userInfoResponse.json()) as GoogleUserInfo
 
     if (!userInfo.email) {
       res.status(400).json({ error: 'Email not provided by Google' })
@@ -210,14 +236,14 @@ router.post('/google', async (req: Request, res: Response) => {
       },
       update: {
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken: tokens.refresh_token ?? null,
       },
       create: {
         userId: user.id,
         provider: 'google',
         providerId: userInfo.sub,
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken: tokens.refresh_token ?? null,
       },
     })
 
@@ -273,7 +299,7 @@ router.post('/line', async (req: Request, res: Response) => {
       return
     }
 
-    const tokens = await tokenResponse.json()
+    const tokens = (await tokenResponse.json()) as LineTokens
 
     // Verify ID token
     const verifyResponse = await fetch('https://api.line.me/oauth2/v2.1/verify', {
@@ -285,7 +311,7 @@ router.post('/line', async (req: Request, res: Response) => {
       }),
     })
 
-    const lineUser = await verifyResponse.json()
+    const lineUser = (await verifyResponse.json()) as LineUserInfo
 
     if (!lineUser.sub) {
       res.status(400).json({ error: 'Invalid LINE user' })
@@ -326,14 +352,14 @@ router.post('/line', async (req: Request, res: Response) => {
       },
       update: {
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken: tokens.refresh_token ?? null,
       },
       create: {
         userId: user.id,
         provider: 'line',
         providerId: lineUser.sub,
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken: tokens.refresh_token ?? null,
       },
     })
 

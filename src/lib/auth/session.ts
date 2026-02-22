@@ -96,7 +96,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<SessionT
   })
 
   // Create new session
-  return createSession(session.user.id, session.userAgent, session.ipAddress)
+  return createSession(session.user.id, session.userAgent ?? undefined, session.ipAddress ?? undefined)
 }
 
 export async function invalidateSession(refreshToken: string): Promise<void> {
